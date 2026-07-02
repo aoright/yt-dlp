@@ -148,6 +148,34 @@ class TestUtil(unittest.TestCase):
         self.assertTrue(timeconvert('') is None)
         self.assertTrue(timeconvert('bougrg') is None)
 
+    def test_write_string(self):
+        from yt_dlp.utils import write_string
+        import io
+
+        class DummyStreamWrapper(io.TextIOBase):
+            def __init__(self):
+                self.content = []
+                self.mode = 'w'
+                # Simulate has buffer but buffer only accepts strings
+                class DummyBuffer:
+                    def __init__(self, parent):
+                        self.parent = parent
+                    def write(self, s):
+                        if isinstance(s, bytes):
+                            raise TypeError("string argument expected, got 'bytes'")
+                        self.parent.content.append(s)
+                self.buffer = DummyBuffer(self)
+
+            def write(self, s):
+                self.content.append(s)
+
+            def flush(self):
+                pass
+
+        stream = DummyStreamWrapper()
+        write_string("hello world", out=stream)
+        self.assertEqual("".join(stream.content), "hello world")
+
     def test_sanitize_filename(self):
         self.assertEqual(sanitize_filename(''), '')
         self.assertEqual(sanitize_filename('abc'), 'abc')

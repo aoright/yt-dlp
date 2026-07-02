@@ -1502,7 +1502,16 @@ def write_string(s, out=None, encoding=None):
         buffer = out.buffer
         enc = encoding or getattr(out, 'encoding', None) or preferredencoding()
 
-    buffer.write(s.encode(enc, 'ignore') if enc else s)
+    try:
+        buffer.write(s.encode(enc, 'ignore') if enc else s)
+    except TypeError:
+        if buffer is not out:
+            try:
+                buffer.write(s)
+            except TypeError:
+                out.write(s)
+        else:
+            out.write(s)
     out.flush()
 
 
