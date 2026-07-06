@@ -227,6 +227,8 @@ def socks_server(socks_server_class, request_handler, bind_ip=None, **socks_serv
     server = server_thread = None
     try:
         bind_address = bind_ip or '127.0.0.1'
+        if bind_ip:
+            verify_address_availability(bind_ip)
         server_type = ThreadingTCPServer if '.' in bind_address else IPv6ThreadingTCPServer
         server = server_type(
             (bind_address, 0), functools.partial(socks_server_class, request_handler, socks_server_kwargs))
@@ -239,9 +241,11 @@ def socks_server(socks_server_class, request_handler, bind_ip=None, **socks_serv
         else:
             yield f'{bind_address}:{server_port}'
     finally:
-        server.shutdown()
-        server.server_close()
-        server_thread.join(2.0)
+        if server:
+            server.shutdown()
+            server.server_close()
+        if server_thread:
+            server_thread.join(2.0)
 
 
 class SocksProxyTestContext(abc.ABC):
