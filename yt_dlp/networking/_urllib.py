@@ -252,12 +252,14 @@ class ProxyHandler(urllib.request.BaseHandler):
         proxy = select_proxy(req.get_full_url(), self.proxies)
         if proxy is None:
             return
-        if urllib.parse.urlparse(proxy).scheme.lower() in ('socks4', 'socks4a', 'socks5', 'socks5h'):
+        parsed_proxy = urllib.parse.urlparse(proxy)
+        if parsed_proxy.scheme.lower() in ('socks4', 'socks4a', 'socks5', 'socks5h'):
             req.add_header('Ytdl-socks-proxy', proxy)
             # yt-dlp's http/https handlers do wrapping the socket with socks
             return None
-        return urllib.request.ProxyHandler.proxy_open(
-            self, req, proxy, None)
+        proxy_netloc = parsed_proxy.netloc or parsed_proxy.path
+        req.set_proxy(proxy_netloc, parsed_proxy.scheme or 'http')
+        return None
 
 
 class PUTRequest(urllib.request.Request):
